@@ -2,15 +2,24 @@
 
 # kakehashi
 
-架け橋 — *a bridge between two things.*
+Mounts real compiled Svelte 5 components inside React.
 
-Use real Svelte 5 components inside React. Not a port: the actual compiled
-component is mounted, so its scoped CSS, effects and internal state all behave
-exactly as they do in a Svelte app.
+```mermaid
+flowchart LR
+  S[Svelte component] -->|toReact| K[kakehashi] --> R[React tree]
+```
+
+Scoped CSS, effects and internal state behave as in a Svelte app. Props stay reactive: updates mutate the component's props instead of remounting it.
+
+## Install
 
 ```sh
 npm i -D @dorsk/kakehashi
 ```
+
+Requires Svelte 5, React 18 or 19, and a bundler that compiles `.svelte` and `.svelte.js`.
+
+## Usage
 
 ```jsx
 import { toReact } from '@dorsk/kakehashi';
@@ -21,14 +30,11 @@ const Button = toReact(ButtonSvelte, 'Button');
 <Button variant="primary" onclick={save}>Save</Button>
 ```
 
-Props stay reactive — updates mutate the component's props rather than
-remounting it — and React children are passed through as the default snippet.
+React children are passed as the default snippet.
 
-## Named snippets
+### Named snippets
 
-A React element prop becomes a named snippet. A function prop is treated as an
-event handler unless you wrap it in `snippet()`, in which case the Svelte side
-can `{@render name(...args)}` and the function receives those arguments.
+A React element prop becomes a named snippet. A function prop is an event handler unless wrapped in `snippet()`; the Svelte side then calls `{@render name(...args)}` and the function receives those arguments.
 
 ```jsx
 import { snippet, toReact } from '@dorsk/kakehashi';
@@ -43,14 +49,11 @@ const Tabs = toReact(TabsSvelte, 'Tabs');
 />
 ```
 
-Which props are snippets is decided when the component mounts.
+Snippet props are fixed at mount.
 
-Your bundler must compile Svelte (`.svelte` and `.svelte.js`).
+### Renamed props
 
-## Renamed props
-
-React never forwards `key`. To reach a Svelte prop of that name, or any name
-React reserves, map it from another React prop:
+React never forwards `key`. A Svelte prop with a reserved name is mapped from another React prop:
 
 ```tsx
 const SortableList = toReact(SortableListSvelte, 'SortableList', { rename: { itemKey: 'key' } });
@@ -58,21 +61,18 @@ const SortableList = toReact(SortableListSvelte, 'SortableList', { rename: { ite
 <SortableList items={items} itemKey={(item) => item.id} />
 ```
 
-## Why
+## Limitations
 
-Claude Design (claude.ai/design) renders React: its agent builds UI from
-components exposed on a global, as JSX. A Svelte design system has nothing to
-hand it — so `/design-sync` can only ship the styling layer, and the components
-end up hand-mirrored in React, which drifts from the originals immediately.
+- `bind:` two-way props
+- SSR
 
-This bridge closes that gap. Wrap each Svelte export once and the design agent
-builds with the real components — same props, same scoped CSS, no second
-implementation to keep in sync.
+## Development
 
-## Not handled yet
-
-`bind:` two-way props, SSR.
+```sh
+npm ci
+npm test
+```
 
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE).
